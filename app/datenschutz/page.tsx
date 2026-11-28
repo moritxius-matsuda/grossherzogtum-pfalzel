@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { PageHero } from "@/components/site/section-heading"
+import { RechtstextSeite } from "@/components/site/rechtstext-seite"
+import { rechtstext } from "@/lib/rechtstexte"
 import { GOVID_URL, imprint } from "@/lib/site-data"
 
 export const metadata: Metadata = {
@@ -396,7 +398,11 @@ const abschnitte: Abschnitt[] = [
   },
 ]
 
-export default function DatenschutzPage() {
+export default async function DatenschutzPage() {
+  // Fassung aus dem Zentralregister, sonst der statische Text unten
+  const text = await rechtstext("datenschutz")
+  if (text) return <RechtstextSeite titel="Datenschutzerklärung" text={text} />
+
   return (
     <>
       <PageHero

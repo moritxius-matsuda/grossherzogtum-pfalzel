@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import { Mail, MapPin, Phone } from "lucide-react"
 import { PageHero } from "@/components/site/section-heading"
+import { RechtstextSeite } from "@/components/site/rechtstext-seite"
+import { rechtstext } from "@/lib/rechtstexte"
 import { imprint } from "@/lib/site-data"
 
 export const metadata: Metadata = {
@@ -8,7 +10,11 @@ export const metadata: Metadata = {
   description: "Anbieterkennzeichnung des Staatsportals des Großherzogtums Pfalzel.",
 }
 
-export default function ImpressumPage() {
+export default async function ImpressumPage() {
+  // Fassung aus dem Zentralregister, sonst der statische Text unten
+  const text = await rechtstext("impressum")
+  if (text) return <RechtstextSeite titel="Impressum" text={text} />
+
   return (
     <>
       <PageHero eyebrow="Rechtliches" title="Impressum" />
