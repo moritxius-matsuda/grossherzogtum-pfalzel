@@ -9,7 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import type * as Leaflet from "leaflet"
 import { ArrowRight, Crosshair, Maximize2, Minimize2, RotateCcw } from "lucide-react"
 import { regions } from "@/lib/site-data"
-import { pfalzelEinzeichnen } from "@/lib/karte/pfalzel-grenzen"
+import { pfalzelEinzeichnen, pfalzelKacheln } from "@/lib/karte/pfalzel-grenzen"
 import { KennzeichenBild } from "./kennzeichen"
 
 type Ring = [number, number][] // [länge, breite] wie in GeoJSON
@@ -99,10 +99,7 @@ export function PfalzelKarte() {
       const k = l.map(box.current, { zoomControl: false, minZoom: 9 }).fitBounds(GEBIET, { padding: [24, 24] })
       l.control.zoom({ position: "bottomright" }).addTo(k)
       l.control.scale({ imperial: false, position: "bottomleft" }).addTo(k)
-      l.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende',
-      }).addTo(k)
+      pfalzelKacheln(l).addTo(k) // OSM ohne die echten Grenzen rund um Pfalzel
       pfalzelEinzeichnen(l, k)
       standortEbene.current = l.layerGroup().addTo(k)
       karte.current = k

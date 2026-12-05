@@ -511,10 +511,6 @@ export const faq = [
     a: "Amtssprache ist Deutsch. Englisch und Französisch sind als Regionalsprachen anerkannt.",
   },
   {
-    q: "Gibt es politische Parteien?",
-    a: "Derzeit nicht. Das Parlament besteht aus fünf Abgeordneten; sie werden für vier Jahre unmittelbar vom Volk gewählt.",
-  },
-  {
     q: "Wie sind die Kennzeichen aufgebaut?",
     a: "Nationalflagge, Regionalkürzel (z. B. P für die Hauptstadt), eine Buchstabenkombination und eine Nummer – etwa P-CM 74. Im Konfigurator können Sie Kombinationen prüfen.",
   },
