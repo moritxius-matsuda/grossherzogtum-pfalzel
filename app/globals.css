@@ -161,5 +161,6 @@
 .pfz-region span { font-size: 0.8rem; font-weight: 600; color: #6e4a6c; }
 .pfz-staat span { font-size: 0.72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6e4a6c; }
 .pfz-land span { font-size: 0.7rem; letter-spacing: .03em; color: #8d618b; }
+.pfz-zone span { font-size: 0.7rem; font-weight: 600; font-style: italic; line-height: 1.15; text-align: center; color: #8d618b; }
 .dark .pfz-karte .leaflet-tile-pane,
 .dark .pfz-karte .leaflet-pfalzel-pane { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.6); }
