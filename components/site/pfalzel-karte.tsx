@@ -8,14 +8,26 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import type * as Leaflet from "leaflet"
 import { ArrowRight, Crosshair, Maximize2, Minimize2, RotateCcw } from "lucide-react"
-import { regions } from "@/lib/site-data"
+import { regions, type Region } from "@/lib/site-data"
 import { pfalzelEinzeichnen, pfalzelKacheln } from "@/lib/karte/pfalzel-grenzen"
 import { KennzeichenBild } from "./kennzeichen"
 
 type Ring = [number, number][] // [länge, breite] wie in GeoJSON
-type Feature = { properties: { art: "staat" | "region"; id?: string; code?: string; name: string }; geometry: { type: "Polygon" | "MultiPolygon"; coordinates: any } }
+type Feature = { properties: { art: "staat" | "region" | "sonderzone"; id?: string; code?: string; name: string }; geometry: { type: "Polygon" | "MultiPolygon"; coordinates: any } }
 
 const GEBIET: Leaflet.LatLngBoundsExpression = [[49.7771, 6.6317], [49.8201, 6.7044]]
+
+// Nur über die Karte wählbar, bewusst nicht in der Regionenliste: kein Staatsgebiet
+const ZONE: Region = {
+  code: "SVZ",
+  name: "Pfalzeler Sonderverwaltungszone",
+  type: "Sonderverwaltungszone",
+  description:
+    "Das Gebiet westlich des Bahnhofs liegt außerhalb des Staatsgebiets, denn das Großherzogtum beansprucht nur die Gemarkung Pfalzel. Nach der Gliederung der Stadt Trier gehört es jedoch zum Stadtteil Pfalzel. Zum Wohl der Bevölkerung steht es deshalb unter Pfalzeler Verwaltung.",
+  plate: "",
+}
+const gebiete = [...regions, ZONE]
+const codeVon = (f: Feature) => (f.properties.art === "sonderzone" ? ZONE.code : f.properties.code!)
 const flaechenRinge = (g: Feature["geometry"]): Ring[][] => (g.type === "Polygon" ? [g.coordinates] : g.coordinates)
 
 /** Fläche in km² (sphärisch, Außenring minus Löcher) */
@@ -74,7 +86,8 @@ export function PfalzelKarte() {
   const [standort, setStandort] = useState<Standort | null>(null)
 
   const gewaehlt = params.get("r")
-  const aktiv = regions.find((r) => r.code === gewaehlt) ?? null
+  const aktiv = gebiete.find((r) => r.code === gewaehlt) ?? null
+  const zone = aktiv === ZONE
   const waehlen = useCallback((code: string | null) => router.replace(code ? `/regionen?r=${code}` : "/regionen", { scroll: false }), [router])
 
   useEffect(() => {
@@ -85,7 +98,7 @@ export function PfalzelKarte() {
     if (!geo?.length) return null
     const staat = geo.find((f) => f.properties.art === "staat")!
     const je: Record<string, { flaeche: number; umfang: number }> = {}
-    geo.filter((f) => f.properties.art === "region").forEach((f) => (je[f.properties.code!] = { flaeche: flaeche(f.geometry), umfang: umfang(f.geometry) }))
+    geo.filter((f) => f.properties.art !== "staat").forEach((f) => (je[codeVon(f)] = { flaeche: flaeche(f.geometry), umfang: umfang(f.geometry) }))
     return { flaeche: flaeche(staat.geometry), grenze: umfang(staat.geometry), je }
   }, [geo])
 
@@ -118,8 +131,8 @@ export function PfalzelKarte() {
   useEffect(() => {
     const l = L.current, k = karte.current
     if (!bereit || !l || !k || !geo?.length) return
-    const ebenen = geo.filter((f) => f.properties.art === "region").map((f) => {
-      const code = f.properties.code!
+    const ebenen = geo.filter((f) => f.properties.art !== "staat").map((f) => {
+      const code = codeVon(f)
       const ebene = l.geoJSON(f as any, { style: { stroke: false, fillColor: "#8d618b", fillOpacity: 0 } })
         .on("mouseover", () => setUeber(code))
         .on("mouseout", () => setUeber((u) => (u === code ? null : u)))
@@ -200,7 +213,7 @@ export function PfalzelKarte() {
 
         {ueber && ueber !== aktiv?.code && (
           <div className="pointer-events-none absolute bottom-10 left-1/2 z-[500] -translate-x-1/2 rounded-full border border-line bg-card/95 px-4 py-1.5 text-sm font-medium shadow">
-            {regions.find((r) => r.code === ueber)?.name} – zum Erkunden klicken
+            {gebiete.find((r) => r.code === ueber)?.name} – zum Erkunden klicken
           </div>
         )}
 
@@ -222,11 +235,13 @@ export function PfalzelKarte() {
       <aside className="grid content-start gap-4">
         {aktiv ? (
           <article className="overflow-hidden rounded-2xl border border-line bg-card">
-            <div className="paper-grain bg-paper-2 p-6">
-              <div className="mx-auto max-w-xs">
-                <KennzeichenBild kennzeichen={{ region: aktiv.code, nummer: "123", buchstaben: "AB" }} />
+            {!zone && (
+              <div className="paper-grain bg-paper-2 p-6">
+                <div className="mx-auto max-w-xs">
+                  <KennzeichenBild kennzeichen={{ region: aktiv.code, nummer: "123", buchstaben: "AB" }} />
+                </div>
               </div>
-            </div>
+            )}
             <div className="p-6">
               <p className="eyebrow">{aktiv.type}</p>
               <h2 className="mt-2 font-serif text-3xl font-medium tracking-tight">{aktiv.name}</h2>
@@ -234,14 +249,18 @@ export function PfalzelKarte() {
               <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-5 text-sm">
                 <div><dt className="text-ink-soft">Fläche</dt><dd className="mt-1 font-medium tabular-nums">{info ? `${zahl(info.flaeche)} km²` : "–"}</dd></div>
                 <div><dt className="text-ink-soft">Umfang</dt><dd className="mt-1 font-medium tabular-nums">{info ? `${zahl(info.umfang, 1)} km` : "–"}</dd></div>
-                <div><dt className="text-ink-soft">Kürzel</dt><dd className="mt-1 font-plate text-xl">{aktiv.code}</dd></div>
+                {zone ? (
+                  <div><dt className="text-ink-soft">Status</dt><dd className="mt-1 font-medium">Kein Staatsgebiet</dd></div>
+                ) : (
+                  <div><dt className="text-ink-soft">Kürzel</dt><dd className="mt-1 font-plate text-xl">{aktiv.code}</dd></div>
+                )}
               </dl>
               {aktiv.officials && (
                 <p className="mt-4 text-sm"><span className="text-ink-soft">Amtsträger: </span><span className="font-medium">{aktiv.officials}</span></p>
               )}
-              <Link href="/kennzeichen#konfigurator" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-gold-ink hover:underline">
+              {!zone && <Link href="/kennzeichen#konfigurator" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-gold-ink hover:underline">
                 Kennzeichen für {aktiv.code} zusammenstellen <ArrowRight className="size-4" />
-              </Link>
+              </Link>}
             </div>
           </article>
         ) : (
